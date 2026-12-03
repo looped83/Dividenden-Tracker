@@ -498,8 +498,12 @@ export function PortfolioImportDialog({
                 </p>
                 {/* Zweispaltig, sobald der Platz reicht: Sechs Felder mit je zwei
                     Zeilen fuellten sonst allein schon einen halben Bildschirm und
-                    schoben die Bestaetigung aus dem Sichtfeld. */}
-                <div className="grid gap-2 sm:grid-cols-2">
+                    schoben die Bestaetigung aus dem Sichtfeld. `grid-cols-1`
+                    auch auf dem Telefon: Ohne Spaltenvorgabe waechst die
+                    implizite Spalte bis zur vollen Laenge der gekuerzten
+                    Beispielzeile — der Dialog liess sich dann seitlich
+                    scrollen. `minmax(0,1fr)` haelt sie bei der Panelbreite. */}
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {FIELD_ORDER.filter((field) => changesByField.has(field)).map(
                     (field) => {
                       const entries = changesByField.get(field) ?? [];
