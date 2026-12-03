@@ -17,6 +17,14 @@ const BEISPIELDATEI = fileURLToPath(
   new URL("../fixtures/divvydiaryportfolio1785790381565.csv", import.meta.url),
 );
 
+/** Lange ETF-Namen und eine lange Branche, wie sie echte Exporte enthalten. */
+const LANGE_NAMEN = fileURLToPath(
+  new URL(
+    "../fixtures/divvydiaryportfolio-lange-namen1785790381565.csv",
+    import.meta.url,
+  ),
+);
+
 test("importiert einen Depotstand und zeigt seine Kennzahlen", async ({
   page,
   konto,
@@ -201,4 +209,25 @@ test("löscht einen Depotstand und nennt, welcher Stand danach gilt", async ({
     return result.rows.map((row) => row.as_of);
   });
   expect(verbleibend).toEqual(["2026-06-30"]);
+});
+
+test("die Vorschau bleibt mit langen Namen so breit wie der Dialog", async ({
+  page,
+  konto,
+}) => {
+  void konto;
+  await page.goto("/#/depot");
+  await page.getByRole("button", { name: "Depotstand importieren" }).click();
+  await page.setInputFiles('input[type="file"]', LANGE_NAMEN);
+  await expect(page.getByText("Stammdaten ergänzen")).toBeVisible();
+
+  // Die gekuerzten Beispielzeilen unter „Stammdaten ergänzen" zogen auf dem
+  // Telefon die Rasterspalte auf ihre volle Laenge: Der Dialog liess sich
+  // seitlich scrollen.
+  const dialog = page.getByRole("dialog");
+  const breiten = await dialog.evaluate((element) => ({
+    sichtbar: element.clientWidth,
+    inhalt: element.scrollWidth,
+  }));
+  expect(breiten.inhalt).toBeLessThanOrEqual(breiten.sichtbar);
 });
