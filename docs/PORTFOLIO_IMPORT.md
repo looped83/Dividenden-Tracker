@@ -54,7 +54,7 @@ Kennzahlkopf (/depot) · Positionskarte (Detailseite) · Depot „Entwicklung"
 | `src/features/securities/PositionCard.tsx` | Position auf der Detailseite |
 | `src/lib/supabase/repositories/securitySnapshots.ts` | Lesen und Schreiben |
 
-## 3. Vier Eigenheiten der Quelle
+## 3. Fünf Eigenheiten der Quelle
 
 Sie bestimmen den Parser; ein naiver Import scheitert an jeder einzelnen.
 
@@ -78,6 +78,12 @@ Zeilen nicht mit (`counted` weist die Lücke aus).
 Millisekunden an den Dateinamen (`divvydiaryportfolio1785790381565.csv`). Er wird daraus
 gelesen und im Assistenten **zur Bestätigung vorgelegt**; ein umbenannter Dateiname führt
 zum heutigen Datum, nie zu einem geratenen.
+
+**Netto oder brutto entscheidet die Steuereinstellung in DivvyDiary.** Die Dividendenfelder
+kommen bereits versteuert, sofern dort ein Steuersatz gesetzt ist; die App übernimmt sie als
+Nettobeträge und rechnet nichts um. Steht `taxRate` bei jeder ausschüttenden Position auf 0,
+sind sie brutto — der Assistent warnt dann in der Vorschau, sperrt den Import aber nicht.
+Fehlt die Angabe, gibt es keine Warnung.
 
 Gerechnet wird beim Einlesen nichts: Jede Zahl geht über `parseAmount(…, "de")` in einen
 kanonischen Dezimalstring und wird erst in der App über `lib/money` (Decimal) verrechnet,
@@ -313,6 +319,7 @@ Teil davon.
 | Stand mit falschem Stichtag | Unter Einstellungen → Importe → „Depotstände" einzeln löschbar; der Dialog nennt, welcher Stand danach gilt |
 | Abbruch nach dem Lauf, vor den Zeilen | Ein Lauf ohne Zeilen bleibt sichtbar und lässt sich entfernen — PostgREST kennt keine Transaktion über mehrere Anfragen |
 | Verkauftes Papier | Fehlt im jüngsten Stand; die Detailseite sagt „Letzter bekannter Bestand" |
+| Steuersatz 0 bei allen ausschüttenden Positionen | Warnung „Dividenden vermutlich brutto" in der Vorschau; der Import bleibt möglich |
 | Verschiedene Währungen im Stand | Es wird **nicht** addiert; der Kennzahlkopf weist „verschiedene Währungen" aus |
 
 ## 10. Tests

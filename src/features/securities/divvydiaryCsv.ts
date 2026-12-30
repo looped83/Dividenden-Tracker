@@ -120,6 +120,13 @@ export interface ParsedDivvyDiaryFile {
   invalid: InvalidDivvyDiaryRow[];
   /** Datenzeilen insgesamt; die Bilanz muss aufgehen (IMPORT_SPEC.md §8). */
   totalRows: number;
+  /**
+   * Die Datei nennt fuer jede ausschuettende Position den Steuersatz 0 — ihre
+   * Dividenden sind dann brutto. Die App erwartet sie netto und rechnet nichts
+   * um; der Assistent warnt deshalb vor dem Speichern. Fehlt die Angabe, bleibt
+   * es `false`: Schweigen ist kein Steuersatz.
+   */
+  dividendsAreGross: boolean;
   /** Hinweise zur Datei als Ganzes (Kodierung, Trennzeichen). */
   warnings: string[];
 }
@@ -276,12 +283,15 @@ export function parseDivvyDiaryCsv(buffer: ArrayBuffer): ParsedDivvyDiaryFile {
     originalDividendCurrency: findColumn(headers, "originaldividendcurrency"),
     exDate: findColumn(headers, "exdate"),
     payDate: findColumn(headers, "paydate"),
+    taxRate: findColumn(headers, "taxrate"),
   };
 
   const positions: DivvyDiaryPosition[] = [];
   const invalid: InvalidDivvyDiaryRow[] = [];
   let withoutHolding = 0;
   let totalRows = 0;
+  let paying = 0;
+  let payingUntaxed = 0;
 
   dataRows.forEach((row, index) => {
     // Kopfzeile ist Zeile 1, erste Datenzeile daher Zeile 2.
@@ -355,6 +365,13 @@ export function parseDivvyDiaryCsv(buffer: ArrayBuffer): ParsedDivvyDiaryFile {
       ? null
       : (ASSET_TYPE_BY_SOURCE[assetTypeRaw] ?? "other");
 
+    const annualDividendTotal = numberOrNull(cell(row, column.totalDividendRate));
+    if (isPositive(annualDividendTotal)) {
+      paying += 1;
+      const taxRate = numberOrNull(cell(row, column.taxRate));
+      if (taxRate !== null && !isPositive(taxRate)) payingUntaxed += 1;
+    }
+
     positions.push({
       sourceRow,
       name,
@@ -377,7 +394,7 @@ export function parseDivvyDiaryCsv(buffer: ArrayBuffer): ParsedDivvyDiaryFile {
       allocation: numberOrNull(cell(row, column.allocation)),
       dividendYield: numberOrNull(cell(row, column.dividendYield)),
       dividendYieldOnBuyin: numberOrNull(cell(row, column.dividendYieldOnBuyin)),
-      annualDividendTotal: numberOrNull(cell(row, column.totalDividendRate)),
+      annualDividendTotal,
       dividendPerShare: numberOrNull(cell(row, column.dividendRate)),
       dividendFrequency,
       dividendCagr: numberOrNull(cell(row, column.dividendCagr)),
@@ -390,5 +407,12 @@ export function parseDivvyDiaryCsv(buffer: ArrayBuffer): ParsedDivvyDiaryFile {
     });
   });
 
-  return { positions, withoutHolding, invalid, totalRows, warnings };
+  return {
+    positions,
+    withoutHolding,
+    invalid,
+    totalRows,
+    dividendsAreGross: paying > 0 && payingUntaxed === paying,
+    warnings,
+  };
 }
