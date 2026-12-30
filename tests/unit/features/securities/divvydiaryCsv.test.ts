@@ -105,6 +105,21 @@ describe("parseDivvyDiaryCsv", () => {
     expect(position.warnings).toContain('WKN „8501034" ungültig, wird nicht übernommen');
   });
 
+  it("erkennt Bruttodividenden am Steuersatz 0 aller ausschüttenden Positionen", () => {
+    const untaxed = (row: string) => row.replace(/;0,26375$/, ";0");
+    const gross = (...rows: string[]) =>
+      parseDivvyDiaryCsv(csv(...rows)).dividendsAreGross;
+
+    expect(gross(untaxed(EQUITY), untaxed(ETF))).toBe(true);
+    expect(gross(EQUITY, ETF)).toBe(false);
+    // Eine einzelne steuerfreie Position ist kein Bruttoexport.
+    expect(gross(untaxed(EQUITY), ETF)).toBe(false);
+    // Beobachtungswerte zaehlen nicht mit.
+    expect(gross(untaxed(EQUITY), WATCHLIST)).toBe(true);
+    // Keine Angabe ist kein Steuersatz 0.
+    expect(gross(EQUITY.replace(/;0,26375$/, ";"))).toBe(false);
+  });
+
   it("überspringt Zeilen ohne Bestand, ohne sie als Fehler zu werten", () => {
     const result = parseDivvyDiaryCsv(csv(EQUITY, WATCHLIST, ETF));
 

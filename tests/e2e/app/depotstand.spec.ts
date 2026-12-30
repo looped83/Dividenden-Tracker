@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { asUser } from "../support/db";
 import { expect, test } from "../support/appTest";
@@ -24,6 +25,27 @@ const LANGE_NAMEN = fileURLToPath(
     import.meta.url,
   ),
 );
+
+test("warnt vor Bruttodividenden, ohne den Import zu sperren", async ({ page }) => {
+  await page.goto("/#/depot");
+  await page.getByRole("button", { name: "Depotstand importieren" }).click();
+  const dialog = page.getByRole("dialog");
+  const warnung = dialog.getByText("Dividenden vermutlich brutto");
+  const uebernehmen = dialog.getByRole("button", { name: /2 Positionen übernehmen/ });
+
+  await page.setInputFiles('input[type="file"]', BEISPIELDATEI);
+  await expect(uebernehmen).toBeEnabled();
+  await expect(warnung).toBeHidden();
+
+  const brutto = readFileSync(BEISPIELDATEI, "utf8").replaceAll(";0,26375", ";0");
+  await page.setInputFiles('input[type="file"]', {
+    name: "divvydiaryportfolio1785790381565.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(brutto),
+  });
+  await expect(warnung).toBeVisible();
+  await expect(uebernehmen).toBeEnabled();
+});
 
 test("importiert einen Depotstand und zeigt seine Kennzahlen", async ({
   page,

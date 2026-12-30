@@ -1,6 +1,7 @@
 import * as React from "react";
 import { FileText, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -459,6 +460,19 @@ export function PortfolioImportDialog({
                 Andere Datei
               </Button>
             </div>
+
+            {parsed.file.dividendsAreGross && (
+              <Alert variant="destructive">
+                <AlertDescription>
+                  <p className="font-medium">Dividenden vermutlich brutto</p>
+                  <p>
+                    In der Datei steht überall der Steuersatz 0. Erwartete Dividende,
+                    Rendite und Prognose fielen dadurch zu hoch aus. Prüfe die
+                    Steuereinstellung in DivvyDiary und exportiere neu.
+                  </p>
+                </AlertDescription>
+              </Alert>
+            )}
 
             <div className="space-y-2">
               <Label htmlFor="portfolio-as-of">Stichtag des Bestands</Label>
